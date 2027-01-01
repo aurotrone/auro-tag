@@ -1,0 +1,45 @@
+{
+  "name": "aurotag",
+  "version": "0.4.1",
+  "private": true,
+  "description": "AuroTag — an open-source, self-hosted knowledge-work agent with connected tools and generative UI for Slack and Microsoft Teams.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "setup:dev": "uv sync --project agent --locked && pnpm exec playwright install chromium",
+    "predev": "pnpm setup:dev",
+    "dev": "concurrently --kill-others --names agent,runtime --prefix-colors magenta,cyan \"pnpm dev:agent\" \"pnpm dev:runtime\"",
+    "dev:agent": "cd agent && AGENT_RELOAD=1 uv run python main.py",
+    "dev:runtime": "tsx watch server.ts",
+    "start": "tsx server.ts",
+    "runtime": "tsx server.ts",
+    "agent": "cd agent && uv run python main.py",
+    "check-types": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "e2e": "tsx e2e/run.ts"
+  },
+  "dependencies": {
+    "@ag-ui/client": "1.0.5",
+    "@copilotkit/channels": "0.13.0",
+    "@copilotkit/runtime": "1.92.0",
+    "dotenv": "^16.4.5",
+    "playwright": "^1.49.0",
+    "tsx": "^4.19.2",
+    "undici": "^6.29.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "concurrently": "^10.1.0",
+    "railway": "^3.5.7",
+    "typescript": "^5.6.3",
+    "vitest": "^4.1.12"
+  },
+  "pnpm": {
+    "overrides": {
+      "rxjs": "^7.8.2",
+      "vite": "^8.3.7"
+    }
+  },
+  "packageManager": "pnpm@10.33.4+sha512.1c67b3b359b2d408119ba1ed289f34b8fc3c6873412bec6fd264fbdc82489e510fcbecb9ce9d22dae7f3b76269d8441046014bdca53b9979cd7a561ad631b800"
+}

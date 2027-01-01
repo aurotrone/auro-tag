@@ -1,0 +1,44 @@
+/**
+ * A single shared headless Chromium for local diagram rendering.
+ *
+ * The rendering happens entirely in-process (our own browser) — only the
+ * Mermaid is fetched from a CDN; the user's diagram source never leaves the
+ * host. Reuse one browser across renders so we don't pay a launch per call;
+ * `closeBrowser()` is wired into the bridge's shutdown.
+ *
+ * Requires a Chromium binary: `npx playwright install chromium`.
+ */
+import { chromium, type Browser } from "playwright";
+
+let browserPromise: Promise<Browser> | undefined;
+let closing = false;
+
+export function getBrowser(): Promise<Browser> {
+  if (closing) {
+    return Promise.reject(new Error("renderer is shutting down"));
+  }
+  if (!browserPromise) {
+    // Don't cache a REJECTED launch: if chromium.launch() fails (transient OOM,
+    // missing binary mid-startup, etc.), clear the memo so the next getBrowser()
+    // retries instead of handing back the same rejected promise forever. The
+    // identity guard avoids clobbering a newer promise (e.g. after closeBrowser).
+    const launching = chromium.launch({ args: ["--no-sandbox"] });
+    browserPromise = launching;
+    launching.catch(() => {
+      if (browserPromise === launching) browserPromise = undefined;
+    });
+  }
+  return browserPromise;
+}
+
+export async function closeBrowser(): Promise<void> {
+  if (!browserPromise) return;
+  // Claim shutdown and detach the promise BEFORE awaiting, so a concurrent
+  // getBrowser() rejects cleanly instead of handing back a browser we're
+  // about to close out from under it.
+  closing = true;
+  const pending = browserPromise;
+  browserPromise = undefined;
+  const b = await pending.catch(() => undefined);
+  await b?.close().catch(() => {});
+}
